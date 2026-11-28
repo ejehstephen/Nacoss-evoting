@@ -66,8 +66,8 @@ export function VoterLogin({
     const cleanMatric = matric.trim().toUpperCase();
     const cleanCode = code.trim();
 
-    if (!/^FUW\/CSC\/\d{2}\/\d{4}$/i.test(cleanMatric)) {
-      setError('Enter a valid matriculation number (e.g., FUW/CSC/21/0001).');
+    if (!/^[A-Z0-9]+\/[A-Z0-9]+\/\d{2}\/\d{3,5}$/i.test(cleanMatric)) {
+      setError('Enter a valid matriculation number (e.g., CIS/CSC/22/033).');
       return;
     }
     if (!/^\d{6}$/.test(cleanCode)) {
@@ -163,7 +163,7 @@ export function VoterLogin({
                     id="matric-input"
                     type="text"
                     autoComplete="off"
-                    placeholder="FUW/CSC/21/0001"
+                    placeholder="CIS/CSC/22/033"
                     value={matric}
                     onChange={(e) => setMatric(e.target.value.toUpperCase())}
                     className="font-mono-tabular w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1B7A28] focus:bg-white focus:outline-none"
