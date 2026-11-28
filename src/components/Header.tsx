@@ -152,7 +152,7 @@ export function Header({
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                isPhaseActive ? 'bg-[#1B7A28]' : 'bg-amber-500'
+                isPhaseActive ? 'animate-status-dot bg-[#1B7A28]' : 'bg-amber-500'
               }`}
             />
             {phase}

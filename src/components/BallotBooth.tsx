@@ -204,10 +204,10 @@ export function BallotBooth({
                     onSelectCandidate(activePosition.id, cand.id);
                   }
                 }}
-                className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors ${
+                className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all duration-200 ${
                   isSelected
-                    ? 'border-[#1B7A28] bg-[#EDF7EE]/50'
-                    : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
+                    ? 'border-[#1B7A28] bg-[#EDF7EE]/50 shadow-sm'
+                    : 'border-[#E2E8F0] bg-white hover:-translate-y-0.5 hover:border-[#94A3B8] hover:shadow-sm'
                 }`}
               >
                 {/* Large Candidate Portrait */}
@@ -329,11 +329,11 @@ export function BallotBooth({
       {/* Manifesto Modal */}
       {manifestoCandidate && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+          className="animate-fade-in fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
           onClick={() => setManifestoCandidate(null)}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-[#E2E8F0] bg-white p-6"
+            className="animate-modal-enter w-full max-w-lg rounded-xl border border-[#E2E8F0] bg-white p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
@@ -401,11 +401,11 @@ export function BallotBooth({
       {/* Logout & Burn Session Confirmation Modal */}
       {confirmLogout && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+          className="animate-fade-in fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
           onClick={() => setConfirmLogout(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6"
+            className="animate-modal-enter w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">

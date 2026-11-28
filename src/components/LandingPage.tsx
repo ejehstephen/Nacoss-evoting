@@ -169,7 +169,7 @@ export function LandingPage({
             <span
               className={`h-2 w-2 rounded-full ${
                 phase === 'ACCREDITATION' || phase === 'VOTING'
-                  ? 'bg-[#1B7A28]'
+                  ? 'animate-status-dot bg-[#1B7A28]'
                   : 'bg-amber-500'
               }`}
             />

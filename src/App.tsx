@@ -206,7 +206,7 @@ export function App() {
         </div>
       )}
 
-      <main>
+      <main key={view} className="animate-view-enter">
         {view === 'landing' && (
           <LandingPage
             settings={settings}
