@@ -49,7 +49,7 @@ type AdminTab = 'phases' | 'catalog' | 'voters' | 'audit';
 
 const PHASES: ElectionPhase[] = ['CLOSED', 'ACCREDITATION', 'VOTING', 'ENDED'];
 
-function resizeImageToDataUrl(file: File, maxSize = 256): Promise<string> {
+function resizeImageToDataUrl(file: File, maxSize = 512): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Failed to read image file.'));
@@ -303,7 +303,7 @@ export function AdminDashboard({
     setActionMessage(null);
     setSavingPhotoId(candidateId);
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 256);
+      const dataUrl = await resizeImageToDataUrl(file, 512);
       const updated = await adminUpdateCandidatePhoto(authenticatedPin, candidateId, dataUrl);
       await loadDashboard(authenticatedPin);
       onCatalogUpdated?.();
@@ -777,7 +777,7 @@ export function AdminDashboard({
                         const file = e.target.files?.[0];
                         e.target.value = '';
                         if (file) {
-                          const url = await resizeImageToDataUrl(file, 256);
+                          const url = await resizeImageToDataUrl(file, 512);
                           setCandPhotoDataUrl(url);
                         }
                       }}

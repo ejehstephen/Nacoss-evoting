@@ -204,81 +204,83 @@ export function BallotBooth({
                     onSelectCandidate(activePosition.id, cand.id);
                   }
                 }}
-                className={`group cursor-pointer rounded-xl border p-5 transition-colors ${
+                className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors ${
                   isSelected
                     ? 'border-[#1B7A28] bg-[#EDF7EE]/50'
                     : 'border-[#E2E8F0] bg-white hover:border-[#94A3B8]'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {cand.photo_url ? (
-                      <img
-                        src={cand.photo_url}
-                        alt={cand.full_name}
-                        className="h-12 w-12 rounded-lg border border-[#E2E8F0] object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`flex h-12 w-12 items-center justify-center rounded-lg border font-display text-sm font-bold ${
-                          isSelected
-                            ? 'border-[#1B7A28]/30 bg-[#1B7A28] text-white'
-                            : 'border-[#E2E8F0] bg-[#F8F9FA] text-[#0F172A]'
-                        }`}
-                      >
-                        {getInitials(cand.full_name)}
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="font-display text-base font-bold leading-snug text-[#0F172A]">
-                        {cand.full_name}
-                      </h3>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        {cand.nickname && (
-                          <span className="font-mono-tabular rounded border border-[#E2E8F0] bg-[#F8F9FA] px-1.5 py-0.5 text-[11px] font-medium text-[#475569]">
-                            &quot;{cand.nickname}&quot;
-                          </span>
-                        )}
-                        <span className="text-xs text-[#64748B]">{cand.level}</span>
-                      </div>
+                {/* Large Candidate Portrait */}
+                <div className="relative h-52 w-full border-b border-[#E2E8F0] bg-[#F8F9FA]">
+                  {cand.photo_url ? (
+                    <img
+                      src={cand.photo_url}
+                      alt={cand.full_name}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  ) : (
+                    <div
+                      className={`flex h-full w-full items-center justify-center font-display text-3xl font-bold ${
+                        isSelected
+                          ? 'bg-[#1B7A28] text-white'
+                          : 'bg-[#F1F5F9] text-[#475569]'
+                      }`}
+                    >
+                      {getInitials(cand.full_name)}
                     </div>
-                  </div>
+                  )}
 
                   {/* Radio Indicator */}
                   <div
-                    className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                    className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full border shadow-sm ${
                       isSelected
                         ? 'border-[#1B7A28] bg-[#1B7A28]'
                         : 'border-[#CBD5E1] bg-white'
                     }`}
                   >
-                    {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
+                    {isSelected && <div className="h-2.5 w-2.5 rounded-full bg-white" />}
                   </div>
                 </div>
 
-                <p className="mt-4 line-clamp-3 text-xs leading-relaxed text-[#475569]">
-                  {cand.manifesto}
-                </p>
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <h3 className="font-display text-base font-bold leading-snug text-[#0F172A]">
+                      {cand.full_name}
+                    </h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {cand.nickname && (
+                        <span className="font-mono-tabular rounded border border-[#E2E8F0] bg-[#F8F9FA] px-1.5 py-0.5 text-[11px] font-medium text-[#475569]">
+                          &quot;{cand.nickname}&quot;
+                        </span>
+                      )}
+                      <span className="text-xs text-[#64748B]">{cand.level}</span>
+                    </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setManifestoCandidate(cand);
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B7A28] hover:underline"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    Read Manifesto
-                  </button>
-                  <span
-                    className={`text-xs font-semibold ${
-                      isSelected ? 'text-[#1B7A28]' : 'text-[#64748B]'
-                    }`}
-                  >
-                    {isSelected ? 'Selected' : 'Tap to select'}
-                  </span>
+                    <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#475569]">
+                      {cand.manifesto.replace(/\\n/g, ' ')}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setManifestoCandidate(cand);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B7A28] hover:underline"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Read Manifesto
+                    </button>
+                    <span
+                      className={`text-xs font-semibold ${
+                        isSelected ? 'text-[#1B7A28]' : 'text-[#64748B]'
+                      }`}
+                    >
+                      {isSelected ? 'Selected' : 'Tap to select'}
+                    </span>
+                  </div>
                 </div>
               </div>
             );
@@ -340,10 +342,10 @@ export function BallotBooth({
                   <img
                     src={manifestoCandidate.photo_url}
                     alt={manifestoCandidate.full_name}
-                    className="h-14 w-14 rounded-lg border border-[#E2E8F0] object-cover"
+                    className="h-20 w-20 rounded-lg border border-[#E2E8F0] object-cover object-top"
                   />
                 ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#EDF7EE] font-display text-base font-bold text-[#1B7A28]">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#EDF7EE] font-display text-lg font-bold text-[#1B7A28]">
                     {getInitials(manifestoCandidate.full_name)}
                   </div>
                 )}
@@ -370,7 +372,7 @@ export function BallotBooth({
             </div>
 
             <div className="mt-4 max-h-72 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-[#334155]">
-              {manifestoCandidate.manifesto}
+              {manifestoCandidate.manifesto.replace(/\\n/g, '\n')}
             </div>
 
             <div className="mt-6 flex justify-end gap-2 border-t border-[#E2E8F0] pt-4">
