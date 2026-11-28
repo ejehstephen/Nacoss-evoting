@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   AlertCircle,
   Check,
@@ -8,7 +10,6 @@ import {
   ImagePlus,
   ListPlus,
   Lock,
-  Printer,
   RotateCcw,
   Search,
   Settings2,
@@ -399,147 +400,139 @@ export function AdminDashboard({
     }
   };
 
-  const buildOfficialReportHtml = async () => {
+  const handleExportPdf = async () => {
     const { stats, results } = await fetchLiveResults();
-    const exportedAt = new Date().toLocaleString();
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
     const electionTitle = settings?.title ?? 'NACOSS FUW 2026 Executive Council Elections';
+    const exportedAt = new Date().toLocaleString();
 
-    const winnerRows = results
-      .map((pos) => {
-        const topVotes = pos.candidates[0]?.votes ?? 0;
-        const winners =
-          topVotes > 0 ? pos.candidates.filter((c) => c.votes === topVotes) : [];
-        const winnerText =
-          winners.length === 0
-            ? 'No votes recorded'
-            : winners
-                .map(
-                  (w) =>
-                    `${w.full_name}${w.nickname ? ` ("${w.nickname}")` : ''} — ${w.votes} votes (${w.percentage}%)`
-                )
-                .join(' / TIE: ');
-        return `
-          <tr>
-            <td style="padding:8px 10px;border:1px solid #cbd5e1;font-weight:600;">${pos.position_title}</td>
-            <td style="padding:8px 10px;border:1px solid #cbd5e1;">${winnerText}</td>
-            <td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;">${
-              winners.length > 1 ? 'TIE' : winners.length === 1 ? 'ELECTED' : 'PENDING'
-            }</td>
-          </tr>`;
-      })
-      .join('');
+    // Header
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(27, 122, 40);
+    doc.text('NIGERIA ASSOCIATION OF COMPUTING STUDENTS (NACOSS) · FUW CHAPTER', 40, 42);
 
-    const fullTallySections = results
-      .map((pos) => {
-        const topVotes = pos.candidates[0]?.votes ?? 0;
-        const rows = pos.candidates
-          .map((c) => {
-            const isWinner = topVotes > 0 && c.votes === topVotes;
-            return `
-              <tr>
-                <td style="padding:7px 10px;border:1px solid #cbd5e1;">${c.full_name}${
-                  c.nickname ? ` ("${c.nickname}")` : ''
-                }</td>
-                <td style="padding:7px 10px;border:1px solid #cbd5e1;">${c.level}</td>
-                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">${c.votes}</td>
-                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">${c.percentage}%</td>
-                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:600;color:${
-                  isWinner ? '#1B7A28' : '#64748B'
-                };">${isWinner ? 'WINNER' : 'CONTESTANT'}</td>
-              </tr>`;
-          })
-          .join('');
+    doc.setFontSize(16);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`${electionTitle}`, 40, 64);
 
-        return `
-          <h3 style="margin:18px 0 6px;font-size:14px;color:#0F172A;">${pos.position_title} (Total Votes: ${pos.total_votes})</h3>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
-            <thead>
-              <tr style="background:#F8F9FA;">
-                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Candidate</th>
-                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Level</th>
-                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">Votes</th>
-                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">Share</th>
-                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Status</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>`;
-      })
-      .join('');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text(
+      `Official Results Report · Generated: ${exportedAt} · Phase: ${settings?.current_phase ?? 'UNKNOWN'}`,
+      40,
+      80
+    );
 
-    return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>${electionTitle} — Official Results</title>
-</head>
-<body style="font-family:Arial,Helvetica,sans-serif;color:#0F172A;margin:32px;line-height:1.45;">
-  <div style="border-bottom:2px solid #1B7A28;padding-bottom:12px;margin-bottom:18px;">
-    <p style="margin:0;font-size:11px;font-weight:700;color:#1B7A28;text-transform:uppercase;letter-spacing:1px;">
-      Nigeria Association of Computing Students (NACOSS) · Federal University Wukari
-    </p>
-    <h1 style="margin:4px 0 0;font-size:20px;">${electionTitle} — Official Results Report</h1>
-    <p style="margin:4px 0 0;font-size:12px;color:#475569;">
-      Generated: ${exportedAt} · Phase: ${settings?.current_phase ?? 'UNKNOWN'}
-    </p>
-  </div>
+    // Summary KPI Table
+    autoTable(doc, {
+      startY: 94,
+      head: [['Electorate', 'Accredited', 'Votes Cast', 'Voter Turnout']],
+      body: [[
+        String(stats.total_accredited),
+        String(stats.total_registered),
+        String(stats.total_votes_cast),
+        `${stats.turnout_percentage}%`,
+      ]],
+      theme: 'grid',
+      headStyles: { fillColor: [248, 249, 250], textColor: [71, 85, 105], fontSize: 9 },
+      bodyStyles: { fontStyle: 'bold', textColor: [15, 23, 42], fontSize: 10 },
+      margin: { left: 40, right: 40 },
+    });
 
-  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
-    <tr style="background:#F8F9FA;">
-      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Electorate:</strong> ${stats.total_accredited}</td>
-      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Accredited:</strong> ${stats.total_registered}</td>
-      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Votes Cast:</strong> ${stats.total_votes_cast}</td>
-      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Turnout:</strong> ${stats.turnout_percentage}%</td>
-    </tr>
-  </table>
+    // Section 1: Winners
+    const afterKpiY =
+      (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 145;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(27, 122, 40);
+    doc.text('1. Official List of Winners', 40, afterKpiY + 24);
 
-  <h2 style="font-size:16px;color:#1B7A28;margin:0 0 8px;">1. Official List of Winners</h2>
-  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:24px;">
-    <thead>
-      <tr style="background:#EDF7EE;">
-        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:left;">Office</th>
-        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:left;">Winner</th>
-        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;">Outcome</th>
-      </tr>
-    </thead>
-    <tbody>${winnerRows}</tbody>
-  </table>
+    const winnerRows = results.map((pos) => {
+      const topVotes = pos.candidates[0]?.votes ?? 0;
+      const winners = topVotes > 0 ? pos.candidates.filter((c) => c.votes === topVotes) : [];
+      const winnerText =
+        winners.length === 0
+          ? 'No votes recorded'
+          : winners
+              .map(
+                (w) =>
+                  `${w.full_name}${w.nickname ? ` ("${w.nickname}")` : ''} — ${w.votes} votes (${w.percentage}%)`
+              )
+              .join(' / TIE: ');
+      const outcome = winners.length > 1 ? 'TIE' : winners.length === 1 ? 'ELECTED' : 'PENDING';
+      return [pos.position_title, winnerText, outcome];
+    });
 
-  <h2 style="font-size:16px;color:#1B7A28;margin:0 0 8px;">2. Full Contestants &amp; Vote Breakdown</h2>
-  ${fullTallySections}
+    autoTable(doc, {
+      startY: afterKpiY + 32,
+      head: [['Office', 'Winner', 'Outcome']],
+      body: winnerRows,
+      theme: 'grid',
+      headStyles: { fillColor: [27, 122, 40], textColor: [255, 255, 255], fontSize: 9 },
+      bodyStyles: { fontSize: 9, textColor: [15, 23, 42] },
+      margin: { left: 40, right: 40 },
+    });
 
-  <div style="margin-top:36px;display:flex;justify-content:space-between;gap:24px;font-size:12px;">
-    <div style="flex:1;border-top:1px solid #0F172A;padding-top:6px;">ELECO Chairman Signature &amp; Date</div>
-    <div style="flex:1;border-top:1px solid #0F172A;padding-top:6px;">HOD Computer Science / Staff Adviser</div>
-  </div>
-</body>
-</html>`;
-  };
+    // Section 2: Complete Contestants & Vote Breakdown
+    let cursorY =
+      ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 300) +
+      26;
 
-  const handleExportWord = async () => {
-    const html = await buildOfficialReportHtml();
-    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'nacoss-fuw-2026-official-results.doc';
-    a.click();
-    URL.revokeObjectURL(url);
-    setActionMessage('Downloaded Word document (nacoss-fuw-2026-official-results.doc).');
-  };
-
-  const handlePrintPdf = async () => {
-    const html = await buildOfficialReportHtml();
-    const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) {
-      setActionError('Popup blocked. Allow popups to print or save as PDF.');
-      return;
+    if (cursorY > 720) {
+      doc.addPage();
+      cursorY = 48;
     }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 250);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(27, 122, 40);
+    doc.text('2. Full Contestants & Vote Breakdown', 40, cursorY);
+    cursorY += 10;
+
+    const allRows: string[][] = [];
+    results.forEach((pos) => {
+      const topVotes = pos.candidates[0]?.votes ?? 0;
+      pos.candidates.forEach((c) => {
+        const isWinner = topVotes > 0 && c.votes === topVotes;
+        allRows.push([
+          pos.position_title,
+          `${c.full_name}${c.nickname ? ` ("${c.nickname}")` : ''}`,
+          c.level,
+          String(c.votes),
+          `${c.percentage}%`,
+          isWinner ? 'WINNER' : 'CONTESTANT',
+        ]);
+      });
+    });
+
+    autoTable(doc, {
+      startY: cursorY,
+      head: [['Office', 'Candidate', 'Level', 'Votes', 'Share', 'Status']],
+      body: allRows,
+      theme: 'grid',
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 8.5 },
+      bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42] },
+      margin: { left: 40, right: 40 },
+    });
+
+    const sigY =
+      ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 650) +
+      44;
+    const finalSigY = sigY > 770 ? (doc.addPage(), 60) : sigY;
+
+    doc.setDrawColor(15, 23, 42);
+    doc.line(40, finalSigY, 240, finalSigY);
+    doc.line(320, finalSigY, 540, finalSigY);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text('ELECO Chairman Signature & Date', 40, finalSigY + 14);
+    doc.text('HOD Computer Science / Staff Adviser', 320, finalSigY + 14);
+
+    doc.save('nacoss-fuw-2026-official-results.pdf');
+    setActionMessage('Downloaded PDF report (nacoss-fuw-2026-official-results.pdf).');
   };
 
   const handleCopyWinners = async () => {
@@ -690,19 +683,11 @@ export function AdminDashboard({
           </button>
           <button
             type="button"
-            onClick={handleExportWord}
+            onClick={handleExportPdf}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
           >
             <FileText className="h-3.5 w-3.5 text-[#1B7A28]" />
-            Word (.doc)
-          </button>
-          <button
-            type="button"
-            onClick={handlePrintPdf}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            PDF / Print
+            Download PDF
           </button>
           <button
             type="button"
