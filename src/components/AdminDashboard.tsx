@@ -445,33 +445,56 @@ export function AdminDashboard({
     const afterKpiY =
       (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 145;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.setTextColor(27, 122, 40);
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
     doc.text('1. Official List of Winners', 40, afterKpiY + 24);
 
-    const winnerRows = results.map((pos) => {
+    const winnerRows: string[][] = [];
+    results.forEach((pos) => {
       const topVotes = pos.candidates[0]?.votes ?? 0;
       const winners = topVotes > 0 ? pos.candidates.filter((c) => c.votes === topVotes) : [];
-      const winnerText =
-        winners.length === 0
-          ? 'No votes recorded'
-          : winners
-              .map(
-                (w) =>
-                  `${w.full_name}${w.nickname ? ` ("${w.nickname}")` : ''} — ${w.votes} votes (${w.percentage}%)`
-              )
-              .join(' / TIE: ');
-      const outcome = winners.length > 1 ? 'TIE' : winners.length === 1 ? 'ELECTED' : 'PENDING';
-      return [pos.position_title, winnerText, outcome];
+      if (winners.length === 0) {
+        winnerRows.push([pos.position_title, 'No votes recorded', '0', '0%', 'Pending']);
+      } else {
+        const outcome = winners.length > 1 ? 'Tie' : 'Elected';
+        winners.forEach((w, idx) => {
+          const displayName = w.nickname ? `${w.full_name} (${w.nickname})` : w.full_name;
+          winnerRows.push([
+            idx === 0 ? pos.position_title : '',
+            displayName,
+            String(w.votes),
+            `${w.percentage}%`,
+            outcome,
+          ]);
+        });
+      }
     });
 
     autoTable(doc, {
       startY: afterKpiY + 32,
-      head: [['Office', 'Winner', 'Outcome']],
+      head: [['Office', 'Candidate', 'Votes', 'Share', 'Status']],
       body: winnerRows,
       theme: 'grid',
-      headStyles: { fillColor: [27, 122, 40], textColor: [255, 255, 255], fontSize: 9 },
-      bodyStyles: { fontSize: 9, textColor: [15, 23, 42] },
+      styles: {
+        cellPadding: 7,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.6,
+        fontSize: 9,
+        textColor: [15, 23, 42],
+      },
+      headStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: 'bold',
+        fontSize: 9,
+      },
+      columnStyles: {
+        0: { cellWidth: 115, fontStyle: 'bold' },
+        1: { cellWidth: 'auto' },
+        2: { cellWidth: 48, halign: 'right' },
+        3: { cellWidth: 52, halign: 'right' },
+        4: { cellWidth: 58, halign: 'center', fontStyle: 'bold' },
+      },
       margin: { left: 40, right: 40 },
     });
 
@@ -486,23 +509,24 @@ export function AdminDashboard({
     }
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(12);
-    doc.setTextColor(27, 122, 40);
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
     doc.text('2. Full Contestants & Vote Breakdown', 40, cursorY);
     cursorY += 10;
 
     const allRows: string[][] = [];
     results.forEach((pos) => {
       const topVotes = pos.candidates[0]?.votes ?? 0;
-      pos.candidates.forEach((c) => {
+      pos.candidates.forEach((c, idx) => {
         const isWinner = topVotes > 0 && c.votes === topVotes;
+        const displayName = c.nickname ? `${c.full_name} (${c.nickname})` : c.full_name;
         allRows.push([
-          pos.position_title,
-          `${c.full_name}${c.nickname ? ` ("${c.nickname}")` : ''}`,
+          idx === 0 ? pos.position_title : '',
+          displayName,
           c.level,
           String(c.votes),
           `${c.percentage}%`,
-          isWinner ? 'WINNER' : 'CONTESTANT',
+          isWinner ? 'Winner' : 'Contestant',
         ]);
       });
     });
@@ -512,8 +536,27 @@ export function AdminDashboard({
       head: [['Office', 'Candidate', 'Level', 'Votes', 'Share', 'Status']],
       body: allRows,
       theme: 'grid',
-      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 8.5 },
-      bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42] },
+      styles: {
+        cellPadding: 6,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.6,
+        fontSize: 8.5,
+        textColor: [15, 23, 42],
+      },
+      headStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: 'bold',
+        fontSize: 8.5,
+      },
+      columnStyles: {
+        0: { cellWidth: 105, fontStyle: 'bold' },
+        1: { cellWidth: 'auto' },
+        2: { cellWidth: 58 },
+        3: { cellWidth: 42, halign: 'right' },
+        4: { cellWidth: 46, halign: 'right' },
+        5: { cellWidth: 64, halign: 'center' },
+      },
       margin: { left: 40, right: 40 },
     });
 
