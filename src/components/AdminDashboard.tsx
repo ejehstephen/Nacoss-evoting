@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import {
   AlertCircle,
+  Check,
+  Copy,
   Download,
+  FileText,
   ImagePlus,
   ListPlus,
   Lock,
+  Printer,
   RotateCcw,
   Search,
   Settings2,
@@ -137,6 +141,7 @@ export function AdminDashboard({
 
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copiedWinners, setCopiedWinners] = useState(false);
 
   const loadDashboard = async (pin: string) => {
     const [data, catalog] = await Promise.all([
@@ -394,6 +399,177 @@ export function AdminDashboard({
     }
   };
 
+  const buildOfficialReportHtml = async () => {
+    const { stats, results } = await fetchLiveResults();
+    const exportedAt = new Date().toLocaleString();
+    const electionTitle = settings?.title ?? 'NACOSS FUW 2026 Executive Council Elections';
+
+    const winnerRows = results
+      .map((pos) => {
+        const topVotes = pos.candidates[0]?.votes ?? 0;
+        const winners =
+          topVotes > 0 ? pos.candidates.filter((c) => c.votes === topVotes) : [];
+        const winnerText =
+          winners.length === 0
+            ? 'No votes recorded'
+            : winners
+                .map(
+                  (w) =>
+                    `${w.full_name}${w.nickname ? ` ("${w.nickname}")` : ''} — ${w.votes} votes (${w.percentage}%)`
+                )
+                .join(' / TIE: ');
+        return `
+          <tr>
+            <td style="padding:8px 10px;border:1px solid #cbd5e1;font-weight:600;">${pos.position_title}</td>
+            <td style="padding:8px 10px;border:1px solid #cbd5e1;">${winnerText}</td>
+            <td style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;">${
+              winners.length > 1 ? 'TIE' : winners.length === 1 ? 'ELECTED' : 'PENDING'
+            }</td>
+          </tr>`;
+      })
+      .join('');
+
+    const fullTallySections = results
+      .map((pos) => {
+        const topVotes = pos.candidates[0]?.votes ?? 0;
+        const rows = pos.candidates
+          .map((c) => {
+            const isWinner = topVotes > 0 && c.votes === topVotes;
+            return `
+              <tr>
+                <td style="padding:7px 10px;border:1px solid #cbd5e1;">${c.full_name}${
+                  c.nickname ? ` ("${c.nickname}")` : ''
+                }</td>
+                <td style="padding:7px 10px;border:1px solid #cbd5e1;">${c.level}</td>
+                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">${c.votes}</td>
+                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">${c.percentage}%</td>
+                <td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;font-weight:600;color:${
+                  isWinner ? '#1B7A28' : '#64748B'
+                };">${isWinner ? 'WINNER' : 'CONTESTANT'}</td>
+              </tr>`;
+          })
+          .join('');
+
+        return `
+          <h3 style="margin:18px 0 6px;font-size:14px;color:#0F172A;">${pos.position_title} (Total Votes: ${pos.total_votes})</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+            <thead>
+              <tr style="background:#F8F9FA;">
+                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Candidate</th>
+                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:left;">Level</th>
+                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">Votes</th>
+                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:right;">Share</th>
+                <th style="padding:7px 10px;border:1px solid #cbd5e1;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      })
+      .join('');
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${electionTitle} — Official Results</title>
+</head>
+<body style="font-family:Arial,Helvetica,sans-serif;color:#0F172A;margin:32px;line-height:1.45;">
+  <div style="border-bottom:2px solid #1B7A28;padding-bottom:12px;margin-bottom:18px;">
+    <p style="margin:0;font-size:11px;font-weight:700;color:#1B7A28;text-transform:uppercase;letter-spacing:1px;">
+      Nigeria Association of Computing Students (NACOSS) · Federal University Wukari
+    </p>
+    <h1 style="margin:4px 0 0;font-size:20px;">${electionTitle} — Official Results Report</h1>
+    <p style="margin:4px 0 0;font-size:12px;color:#475569;">
+      Generated: ${exportedAt} · Phase: ${settings?.current_phase ?? 'UNKNOWN'}
+    </p>
+  </div>
+
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;">
+    <tr style="background:#F8F9FA;">
+      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Electorate:</strong> ${stats.total_accredited}</td>
+      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Accredited:</strong> ${stats.total_registered}</td>
+      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Votes Cast:</strong> ${stats.total_votes_cast}</td>
+      <td style="padding:8px 10px;border:1px solid #cbd5e1;"><strong>Turnout:</strong> ${stats.turnout_percentage}%</td>
+    </tr>
+  </table>
+
+  <h2 style="font-size:16px;color:#1B7A28;margin:0 0 8px;">1. Official List of Winners</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:24px;">
+    <thead>
+      <tr style="background:#EDF7EE;">
+        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:left;">Office</th>
+        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:left;">Winner</th>
+        <th style="padding:8px 10px;border:1px solid #cbd5e1;text-align:center;">Outcome</th>
+      </tr>
+    </thead>
+    <tbody>${winnerRows}</tbody>
+  </table>
+
+  <h2 style="font-size:16px;color:#1B7A28;margin:0 0 8px;">2. Full Contestants &amp; Vote Breakdown</h2>
+  ${fullTallySections}
+
+  <div style="margin-top:36px;display:flex;justify-content:space-between;gap:24px;font-size:12px;">
+    <div style="flex:1;border-top:1px solid #0F172A;padding-top:6px;">ELECO Chairman Signature &amp; Date</div>
+    <div style="flex:1;border-top:1px solid #0F172A;padding-top:6px;">HOD Computer Science / Staff Adviser</div>
+  </div>
+</body>
+</html>`;
+  };
+
+  const handleExportWord = async () => {
+    const html = await buildOfficialReportHtml();
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'nacoss-fuw-2026-official-results.doc';
+    a.click();
+    URL.revokeObjectURL(url);
+    setActionMessage('Downloaded Word document (nacoss-fuw-2026-official-results.doc).');
+  };
+
+  const handlePrintPdf = async () => {
+    const html = await buildOfficialReportHtml();
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) {
+      setActionError('Popup blocked. Allow popups to print or save as PDF.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
+  };
+
+  const handleCopyWinners = async () => {
+    const { stats, results } = await fetchLiveResults();
+    const lines: string[] = [
+      `${settings?.title ?? 'NACOSS FUW 2026'} — OFFICIAL WINNERS`,
+      `Votes Cast: ${stats.total_votes_cast}/${stats.total_accredited} (${stats.turnout_percentage}%)`,
+      '',
+    ];
+    results.forEach((pos) => {
+      const topVotes = pos.candidates[0]?.votes ?? 0;
+      const winners =
+        topVotes > 0 ? pos.candidates.filter((c) => c.votes === topVotes) : [];
+      const summary =
+        winners.length === 0
+          ? 'No votes yet'
+          : winners
+              .map(
+                (w) =>
+                  `${w.full_name}${w.nickname ? ` ("${w.nickname}")` : ''} — ${w.votes} votes (${w.percentage}%)`
+              )
+              .join(' / TIE: ');
+      lines.push(`${pos.position_title}: ${summary}`);
+    });
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedWinners(true);
+    setActionMessage('Copied official winners list to clipboard.');
+    setTimeout(() => setCopiedWinners(false), 2000);
+  };
+
   const handleExportCsv = async () => {
     const { stats, results } = await fetchLiveResults();
     const lines: string[] = [
@@ -502,11 +678,39 @@ export function AdminDashboard({
           </span>
           <button
             type="button"
+            onClick={handleCopyWinners}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
+          >
+            {copiedWinners ? (
+              <Check className="h-3.5 w-3.5 text-[#1B7A28]" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedWinners ? 'Copied' : 'Copy Winners'}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportWord}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
+          >
+            <FileText className="h-3.5 w-3.5 text-[#1B7A28]" />
+            Word (.doc)
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            PDF / Print
+          </button>
+          <button
+            type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8F9FA]"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV
+            CSV
           </button>
         </div>
       </div>
