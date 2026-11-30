@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS public.voters (
   full_name TEXT NOT NULL,
   level TEXT NOT NULL,
   phone_last4 TEXT NOT NULL DEFAULT '0000',
+  age INTEGER,
+  date_of_birth TEXT,
   is_registered BOOLEAN NOT NULL DEFAULT false,
   code_hash TEXT,
   code_attempts INTEGER NOT NULL DEFAULT 0,
@@ -35,6 +37,10 @@ CREATE TABLE IF NOT EXISTS public.voters (
   voted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Ensure DOB/age columns exist on existing deployments
+ALTER TABLE public.voters ADD COLUMN IF NOT EXISTS age INTEGER;
+ALTER TABLE public.voters ADD COLUMN IF NOT EXISTS date_of_birth TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_voters_matric_upper ON public.voters (UPPER(matric_number));
 CREATE INDEX IF NOT EXISTS idx_voters_device_fp ON public.voters (registered_device_fp);
@@ -190,12 +196,14 @@ $$;
 
 -- ============================================================================
 -- RPC 1: Register Matric Number (ACCREDITATION Phase Only)
--- Enforces Surname + Phone Last 4, Device Cap (max 2) & IP Rate Limit (max 2 per 3 mins)
+-- Enforces Surname + Date of Birth (DD/MM/YYYY), Device Cap (max 2) & IP Rate Limit (max 2 per 2 mins)
 -- ============================================================================
+DROP FUNCTION IF EXISTS public.register_matric_number(TEXT, TEXT, TEXT, TEXT, TEXT);
+
 CREATE OR REPLACE FUNCTION public.register_matric_number(
   p_matric_number TEXT,
   p_surname TEXT,
-  p_phone_last4 TEXT,
+  p_dob TEXT,
   p_device_fp TEXT,
   p_ip_address TEXT
 )
@@ -212,7 +220,7 @@ DECLARE
   v_code TEXT;
   v_rand_int INTEGER;
   v_surname_clean TEXT := LOWER(TRIM(COALESCE(p_surname, '')));
-  v_phone_clean TEXT := TRIM(COALESCE(p_phone_last4, ''));
+  v_dob_clean TEXT := TRIM(COALESCE(p_dob, ''));
 BEGIN
   SELECT * INTO v_settings
   FROM public.election_settings
@@ -273,8 +281,16 @@ BEGIN
   END IF;
 
   -- Identity Verification: Surname (always required) + Phone Last 4 (required when on file)
+  -- When full_name is formatted as "SURNAME, Firstname...", strictly match the surname before the comma;
+  -- otherwise fall back to whitespace/comma token matching.
   IF length(v_surname_clean) < 2
-     OR NOT (v_surname_clean = ANY(regexp_split_to_array(LOWER(TRIM(v_voter.full_name)), '\s+'))) THEN
+     OR (
+       CASE
+         WHEN POSITION(',' IN v_voter.full_name) > 0
+           THEN v_surname_clean <> LOWER(TRIM(SPLIT_PART(v_voter.full_name, ',', 1)))
+         ELSE NOT (v_surname_clean = ANY(regexp_split_to_array(LOWER(TRIM(v_voter.full_name)), '[\s,]+')))
+       END
+     ) THEN
     INSERT INTO public.audit_logs (event_type, matric_number, device_fp, ip_address, details)
     VALUES (
       'BLOCKED_IDENTITY_MISMATCH',
@@ -286,18 +302,31 @@ BEGIN
     RAISE EXCEPTION 'Identity verification failed. Surname does not match our records.';
   END IF;
 
-  IF v_voter.phone_last4 IS NOT NULL
-     AND TRIM(v_voter.phone_last4) NOT IN ('', '0000')
-     AND v_phone_clean <> TRIM(v_voter.phone_last4) THEN
+  -- Edge-case safeguard: reject placeholder DOB (01/01/1970) so nobody can guess it remotely
+  IF TRIM(COALESCE(v_voter.date_of_birth, '')) = '01/01/1970' THEN
+    INSERT INTO public.audit_logs (event_type, matric_number, device_fp, ip_address, details)
+    VALUES (
+      'BLOCKED_PLACEHOLDER_DOB',
+      v_voter.matric_number,
+      p_device_fp,
+      p_ip_address,
+      'Student has placeholder 01/01/1970 DOB; directed to ELECO Physical Accreditation Desk.'
+    );
+    RAISE EXCEPTION 'Your portal Date of Birth is recorded as a placeholder (01/01/1970). Please visit the ELECO Physical Accreditation Desk with your student ID card to verify your identity and claim your code.';
+  END IF;
+
+  IF v_voter.date_of_birth IS NULL
+     OR TRIM(v_voter.date_of_birth) = ''
+     OR v_dob_clean <> TRIM(v_voter.date_of_birth) THEN
     INSERT INTO public.audit_logs (event_type, matric_number, device_fp, ip_address, details)
     VALUES (
       'BLOCKED_IDENTITY_MISMATCH',
       v_voter.matric_number,
       p_device_fp,
       p_ip_address,
-      'Phone last 4 digits did not match department register.'
+      'Date of Birth did not match department register.'
     );
-    RAISE EXCEPTION 'Identity verification failed. Phone last 4 digits do not match our records.';
+    RAISE EXCEPTION 'Identity verification failed. Date of Birth does not match our records.';
   END IF;
 
   -- Cryptographically random 6-digit numeric code

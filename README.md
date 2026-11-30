@@ -10,3 +10,4 @@ NACOSS E-Voting Portal (Nigeria Association of Computing Students, Federal Unive
 1. Copy `.env.example` to `.env` and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. Run `supabase/schema.sql` and `supabase/seed.sql` in the Supabase SQL Editor.
 3. Run `npm install && npm run dev`.
+

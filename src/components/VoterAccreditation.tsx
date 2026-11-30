@@ -3,9 +3,9 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  Calendar,
   Check,
   Copy,
-  Phone,
   ShieldCheck,
   Sparkles,
   User,
@@ -28,7 +28,7 @@ export function VoterAccreditation({
 }: VoterAccreditationProps) {
   const [matric, setMatric] = useState('');
   const [surname, setSurname] = useState('');
-  const [phoneLast4, setPhoneLast4] = useState('');
+  const [dob, setDob] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -53,7 +53,7 @@ export function VoterAccreditation({
 
     const cleanMatric = matric.trim().toUpperCase();
     const cleanSurname = surname.trim();
-    const cleanPhone4 = phoneLast4.trim();
+    const cleanDob = dob.trim();
 
     if (!/^[A-Z0-9]+\/[A-Z0-9]+\/\d{2}\/\d{3,5}$/i.test(cleanMatric)) {
       setError('Enter a valid matriculation number (e.g., CIS/CSC/22/033).');
@@ -63,8 +63,8 @@ export function VoterAccreditation({
       setError('Enter your surname as registered with the department.');
       return;
     }
-    if (cleanPhone4.length > 0 && !/^\d{4}$/.test(cleanPhone4)) {
-      setError('Phone last 4 digits must be 4 numbers (or leave blank if not on file).');
+    if (!/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/(19|20)\d{2}$/.test(cleanDob)) {
+      setError('Enter your Date of Birth in DD/MM/YYYY format (e.g., 16/11/2007).');
       return;
     }
 
@@ -77,7 +77,7 @@ export function VoterAccreditation({
       const res = await registerMatricNumber(
         cleanMatric,
         cleanSurname,
-        cleanPhone4,
+        cleanDob,
         deviceFp,
         ipAddress
       );
@@ -116,7 +116,7 @@ export function VoterAccreditation({
             Claim Your Accreditation Code
           </h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Verify your matriculation number, surname, and phone last 4 digits to generate your one-time 6-digit code.
+            Verify your matriculation number, surname, and date of birth to generate your one-time 6-digit code.
           </p>
         </div>
 
@@ -190,22 +190,32 @@ export function VoterAccreditation({
 
               <div>
                 <label
-                  htmlFor="accred-phone4"
+                  htmlFor="accred-dob"
                   className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#475569]"
                 >
-                  Phone Last 4 (If on file)
+                  Date of Birth (as registered on your FUW Portal)
                 </label>
                 <div className="relative">
-                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                  <Calendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
                   <input
-                    id="accred-phone4"
+                    id="accred-dob"
                     type="text"
                     inputMode="numeric"
-                    maxLength={4}
-                    placeholder="Optional (e.g., 1001)"
-                    value={phoneLast4}
-                    onChange={(e) => setPhoneLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    maxLength={10}
+                    placeholder="DD/MM/YYYY"
+                    value={dob}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+                      let formatted = digits;
+                      if (digits.length > 4) {
+                        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+                      } else if (digits.length > 2) {
+                        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+                      }
+                      setDob(formatted);
+                    }}
                     className="font-mono-tabular w-full rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1B7A28] focus:bg-white focus:outline-none"
+                    required
                   />
                 </div>
               </div>
@@ -307,9 +317,9 @@ export function VoterAccreditation({
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {[
-                { m: 'FUW/CSC/21/0001', s: 'Ejeh', p: '1001' },
-                { m: 'FUW/CSC/22/0007', s: 'Okoro', p: '1007' },
-                { m: 'FUW/CSC/23/0008', s: 'Lawal', p: '1008' },
+                { m: 'FUW/CSC/21/0001', s: 'Ejeh', d: '13/11/2004' },
+                { m: 'FUW/CSC/22/0007', s: 'Okoro', d: '15/05/2005' },
+                { m: 'FUW/CSC/23/0008', s: 'Lawal', d: '20/08/2006' },
               ].map((d) => (
                 <button
                   key={d.m}
@@ -317,12 +327,12 @@ export function VoterAccreditation({
                   onClick={() => {
                     setMatric(d.m);
                     setSurname(d.s);
-                    setPhoneLast4(d.p);
+                    setDob(d.d);
                     setError(null);
                   }}
                   className="font-mono-tabular rounded-md border border-[#E2E8F0] bg-[#F8F9FA] px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:border-[#1B7A28] hover:text-[#1B7A28]"
                 >
-                  {d.m} ({d.s} · {d.p})
+                  {d.m} ({d.s} · {d.d})
                 </button>
               ))}
             </div>

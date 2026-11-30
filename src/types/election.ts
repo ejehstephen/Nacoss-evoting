@@ -24,6 +24,7 @@ export interface VoterProfile {
   full_name: string;
   level: string;
   phone_last4?: string | null;
+  date_of_birth?: string | null;
   is_registered: boolean;
   code_attempts: number;
   registered_device_fp?: string | null;

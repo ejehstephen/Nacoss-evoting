@@ -165,7 +165,7 @@ export async function checkVoterEligibility(matricNumber: string): Promise<{
 export async function registerMatricNumber(
   matricNumber: string,
   surname: string,
-  phoneLast4: string,
+  dob: string,
   deviceFp: string,
   ipAddress: string
 ): Promise<{
@@ -176,7 +176,7 @@ export async function registerMatricNumber(
 }> {
   const cleanMatric = matricNumber.trim().toUpperCase();
   const cleanSurname = surname.trim().toLowerCase();
-  const cleanPhone4 = phoneLast4.trim();
+  const cleanDob = dob.trim();
 
   if (!supabase) {
     if (mockSettings.current_phase !== 'ACCREDITATION') {
@@ -225,8 +225,12 @@ export async function registerMatricNumber(
       throw new Error('This matric number has already been registered.');
     }
 
-    const nameTokens = voter.full_name.trim().toLowerCase().split(/\s+/);
-    if (cleanSurname.length < 2 || !nameTokens.includes(cleanSurname)) {
+    const normalizedFullName = voter.full_name.trim().toLowerCase();
+    const surnameMatches = normalizedFullName.includes(',')
+      ? cleanSurname === normalizedFullName.split(',')[0].trim()
+      : normalizedFullName.split(/[\s,]+/).includes(cleanSurname);
+
+    if (cleanSurname.length < 2 || !surnameMatches) {
       mockAuditLogs.unshift({
         id: `log-${Date.now()}`,
         event_type: 'BLOCKED_IDENTITY_MISMATCH',
@@ -239,20 +243,33 @@ export async function registerMatricNumber(
       throw new Error('Identity verification failed. Surname does not match our records.');
     }
 
-    const storedPhone4 = (voter.phone_last4 ?? '').trim();
-    if (storedPhone4 && storedPhone4 !== '0000' && cleanPhone4 !== storedPhone4) {
+    const storedDob = (voter.date_of_birth ?? '').trim();
+    if (storedDob === '01/01/1970') {
+      mockAuditLogs.unshift({
+        id: `log-${Date.now()}`,
+        event_type: 'BLOCKED_PLACEHOLDER_DOB',
+        matric_number: voter.matric_number,
+        device_fp: deviceFp,
+        ip_address: ipAddress,
+        details: 'Student has placeholder 01/01/1970 DOB; directed to ELECO Physical Accreditation Desk.',
+        created_at: new Date().toISOString(),
+      });
+      throw new Error(
+        'Your portal Date of Birth is recorded as a placeholder (01/01/1970). Please visit the ELECO Physical Accreditation Desk with your student ID card to verify your identity and claim your code.'
+      );
+    }
+
+    if (!storedDob || cleanDob !== storedDob) {
       mockAuditLogs.unshift({
         id: `log-${Date.now()}`,
         event_type: 'BLOCKED_IDENTITY_MISMATCH',
         matric_number: voter.matric_number,
         device_fp: deviceFp,
         ip_address: ipAddress,
-        details: 'Phone last 4 digits did not match department register.',
+        details: 'Date of Birth did not match department register.',
         created_at: new Date().toISOString(),
       });
-      throw new Error(
-        'Identity verification failed. Phone last 4 digits do not match our records.'
-      );
+      throw new Error('Identity verification failed. Date of Birth does not match our records.');
     }
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -284,7 +301,7 @@ export async function registerMatricNumber(
   const { data, error } = await supabase.rpc('register_matric_number', {
     p_matric_number: cleanMatric,
     p_surname: cleanSurname,
-    p_phone_last4: cleanPhone4,
+    p_dob: cleanDob,
     p_device_fp: deviceFp,
     p_ip_address: ipAddress,
   });
