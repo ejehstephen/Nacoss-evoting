@@ -6,7 +6,6 @@ import {
   Calendar,
   Check,
   Copy,
-  ShieldCheck,
   Sparkles,
   User,
   UserCheck,
@@ -229,13 +228,6 @@ export function VoterAccreditation({
               <Sparkles className="h-4 w-4" />
               {loading ? 'Verifying & Registering...' : 'Generate One-Time 6-Digit Code'}
             </button>
-
-            <div className="flex items-start gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8F9FA] p-3 text-xs text-[#475569]">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1B7A28]" />
-              <span>
-                Anti-rigging rule: Maximum of 2 student registrations per device and 2 registrations per IP every 2 minutes.
-              </span>
-            </div>
           </form>
         ) : (
           <div className="mt-6 space-y-4">
