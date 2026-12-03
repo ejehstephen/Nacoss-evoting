@@ -18,7 +18,16 @@ function getWebGLRenderer(): string {
   }
 }
 
-export async function getDeviceFingerprint(): Promise<string> {
+let cachedFingerprintPromise: Promise<string> | null = null;
+
+export function getDeviceFingerprint(): Promise<string> {
+  if (!cachedFingerprintPromise) {
+    cachedFingerprintPromise = computeDeviceFingerprint();
+  }
+  return cachedFingerprintPromise;
+}
+
+async function computeDeviceFingerprint(): Promise<string> {
   const components = [
     navigator.userAgent || 'unknown-ua',
     `${window.screen?.width ?? 0}x${window.screen?.height ?? 0}`,

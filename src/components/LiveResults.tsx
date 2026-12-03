@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -38,14 +38,18 @@ export function LiveResults({ settings }: LiveResultsProps) {
     created_at: string | null;
   } | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const inFlightRef = useRef(false);
 
   const loadResults = useCallback(async () => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     try {
       const data = await fetchLiveResults();
       setStats(data.stats);
       setResults(data.results);
       setLastUpdated(new Date());
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, []);

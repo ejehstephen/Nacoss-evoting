@@ -6,7 +6,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { ElectionPhase, ElectionSettings, ElectionStats } from '../types/election';
-import { checkVoterEligibility, fetchLiveResults } from '../lib/supabaseClient';
+import { checkVoterEligibility, fetchElectionStats } from '../lib/supabaseClient';
 import { LegalModal, type LegalTab } from './LegalModal';
 
 interface LandingPageProps {
@@ -98,8 +98,8 @@ export function LandingPage({
   }, [settings?.closes_at]);
 
   useEffect(() => {
-    fetchLiveResults()
-      .then((res) => setStats(res.stats))
+    fetchElectionStats()
+      .then((res) => setStats(res))
       .catch(() => {});
   }, [phase]);
 

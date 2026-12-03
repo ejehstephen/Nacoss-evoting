@@ -109,14 +109,17 @@ export function App() {
     }
     init();
 
-    const unsubscribe = subscribeToElectionUpdates(async () => {
-      try {
-        const updated = await fetchElectionSettings();
-        if (active) setSettings(updated);
-      } catch {
-        // Ignore transient background refresh errors
-      }
-    });
+    const unsubscribe = subscribeToElectionUpdates(
+      async () => {
+        try {
+          const updated = await fetchElectionSettings();
+          if (active) setSettings(updated);
+        } catch {
+          // Ignore transient background refresh errors
+        }
+      },
+      { includeVotes: false, debounceMs: 1000 }
+    );
 
     return () => {
       active = false;

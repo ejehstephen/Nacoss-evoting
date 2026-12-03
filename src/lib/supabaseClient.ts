@@ -513,6 +513,26 @@ export async function verifyReceiptHash(
   return { exists: Boolean(data), created_at: data?.created_at ?? null };
 }
 
+export async function fetchElectionStats(): Promise<ElectionStats> {
+  if (!supabase) {
+    const totalAccredited = mockVoters.length;
+    const totalRegistered = mockVoters.filter((v) => v.is_registered).length;
+    const totalCast = mockVoters.filter((v) => v.has_voted).length;
+    const turnout =
+      totalAccredited === 0 ? 0 : Math.round((totalCast / totalAccredited) * 1000) / 10;
+    return {
+      total_accredited: totalAccredited,
+      total_registered: totalRegistered,
+      total_votes_cast: totalCast,
+      turnout_percentage: turnout,
+    };
+  }
+
+  const { data, error } = await supabase.rpc('get_election_stats');
+  if (error) throw new Error(error.message);
+  return data as ElectionStats;
+}
+
 export async function fetchLiveResults(): Promise<{
   stats: ElectionStats;
   results: PositionResults[];
@@ -615,7 +635,13 @@ export async function fetchLiveResults(): Promise<{
   };
 }
 
-export function subscribeToElectionUpdates(onUpdate: () => void): () => void {
+export function subscribeToElectionUpdates(
+  onUpdate: () => void,
+  options?: { includeVotes?: boolean; debounceMs?: number }
+): () => void {
+  const includeVotes = options?.includeVotes ?? true;
+  const debounceMs = options?.debounceMs ?? (includeVotes ? 2500 : 500);
+
   if (!supabase) {
     mockListeners.add(onUpdate);
     return () => {
@@ -623,21 +649,39 @@ export function subscribeToElectionUpdates(onUpdate: () => void): () => void {
     };
   }
 
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const triggerDebounced = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      onUpdate();
+    }, debounceMs);
+  };
+
   const channelName = `nacoss-live-election-${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 8)}`;
 
-  const channel = supabase
+  let channel = supabase
     .channel(channelName)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'votes' }, () => {
-      onUpdate();
-    })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'election_settings' }, () => {
-      onUpdate();
-    })
-    .subscribe();
+      triggerDebounced();
+    });
+
+  if (includeVotes) {
+    channel = channel.on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'votes' },
+      () => {
+        triggerDebounced();
+      }
+    );
+  }
+
+  channel.subscribe();
 
   return () => {
+    if (timer) clearTimeout(timer);
     supabase.removeChannel(channel);
   };
 }
