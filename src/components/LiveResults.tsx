@@ -240,17 +240,17 @@ export function LiveResults({ settings }: LiveResultsProps) {
                       .join('');
                     return (
                       <div key={cand.candidate_id}>
-                        <div className="flex items-center justify-between gap-2 text-sm">
-                          <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <div className="flex min-w-0 items-center gap-3.5">
                             {cand.photo_url ? (
                               <img
                                 src={cand.photo_url}
                                 alt={cand.full_name}
-                                className="h-9 w-9 shrink-0 rounded-lg border border-[#E2E8F0] object-cover"
+                                className="h-16 w-16 shrink-0 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] object-contain sm:h-20 sm:w-20"
                               />
                             ) : (
                               <div
-                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border font-display text-xs font-bold ${
+                                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border font-display text-base font-bold sm:h-20 sm:w-20 ${
                                   isLeader
                                     ? 'border-[#1B7A28]/30 bg-[#EDF7EE] text-[#1B7A28]'
                                     : 'border-[#E2E8F0] bg-[#F8F9FA] text-[#475569]'
