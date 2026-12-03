@@ -533,7 +533,10 @@ export async function fetchElectionStats(): Promise<ElectionStats> {
   return data as ElectionStats;
 }
 
-export async function fetchLiveResults(): Promise<{
+export async function fetchLiveResults(cachedCatalog?: {
+  positions: Position[];
+  candidates: Candidate[];
+}): Promise<{
   stats: ElectionStats;
   results: PositionResults[];
 }> {
@@ -587,9 +590,13 @@ export async function fetchLiveResults(): Promise<{
     };
   }
 
+  const hasCachedCatalog = Boolean(cachedCatalog && cachedCatalog.positions.length > 0);
+
   const [statsRes, posCand, votesRes] = await Promise.all([
     supabase.rpc('get_election_stats'),
-    fetchPositionsAndCandidates(),
+    hasCachedCatalog
+      ? Promise.resolve(cachedCatalog!)
+      : fetchPositionsAndCandidates(),
     supabase.from('votes').select('position_id, candidate_id'),
   ]);
 

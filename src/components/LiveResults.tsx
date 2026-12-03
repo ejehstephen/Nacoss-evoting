@@ -8,7 +8,13 @@ import {
   Users,
   Vote,
 } from 'lucide-react';
-import type { ElectionSettings, ElectionStats, PositionResults } from '../types/election';
+import type {
+  Candidate,
+  ElectionSettings,
+  ElectionStats,
+  Position,
+  PositionResults,
+} from '../types/election';
 import {
   fetchLiveResults,
   subscribeToElectionUpdates,
@@ -17,9 +23,15 @@ import {
 
 interface LiveResultsProps {
   settings: ElectionSettings | null;
+  positions?: Position[];
+  candidates?: Candidate[];
 }
 
-export function LiveResults({ settings }: LiveResultsProps) {
+export function LiveResults({
+  settings,
+  positions = [],
+  candidates = [],
+}: LiveResultsProps) {
   const [stats, setStats] = useState<ElectionStats>({
     total_accredited: 0,
     total_registered: 0,
@@ -38,27 +50,36 @@ export function LiveResults({ settings }: LiveResultsProps) {
     created_at: string | null;
   } | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
 
   const loadResults = useCallback(async () => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
+    setLoadError(null);
     try {
-      const data = await fetchLiveResults();
+      const data = await fetchLiveResults(
+        positions.length > 0 ? { positions, candidates } : undefined
+      );
       setStats(data.stats);
       setResults(data.results);
       setLastUpdated(new Date());
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to load election tally.');
     } finally {
       inFlightRef.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [positions, candidates]);
 
   useEffect(() => {
     loadResults();
-    const unsubscribe = subscribeToElectionUpdates(() => {
-      loadResults();
-    });
+    const unsubscribe = subscribeToElectionUpdates(
+      () => {
+        loadResults();
+      },
+      { includeVotes: true, debounceMs: 4000 }
+    );
     return unsubscribe;
   }, [loadResults]);
 
@@ -211,6 +232,11 @@ export function LiveResults({ settings }: LiveResultsProps) {
       </div>
 
       {/* Results Per Office */}
+      {loadError && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {loadError}
+        </div>
+      )}
       {loading ? (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-10 text-center text-sm text-[#64748B]">
           Loading election tally...

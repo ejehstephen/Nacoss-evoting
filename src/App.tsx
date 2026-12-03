@@ -93,19 +93,31 @@ export function App() {
   useEffect(() => {
     let active = true;
     async function init() {
-      try {
-        const [electionSettings, catalog] = await Promise.all([
-          fetchElectionSettings(),
-          fetchPositionsAndCandidates(),
-        ]);
-        if (!active) return;
-        setSettings(electionSettings);
-        setPositions(catalog.positions);
-        setCandidates(catalog.candidates);
-      } catch (err) {
-        if (!active) return;
-        setBootError(err instanceof Error ? err.message : 'Failed to initialize portal.');
-      }
+      const settingsPromise = fetchElectionSettings()
+        .then((electionSettings) => {
+          if (active) setSettings(electionSettings);
+        })
+        .catch((err) => {
+          if (active) {
+            setBootError(err instanceof Error ? err.message : 'Failed to load election settings.');
+          }
+        });
+
+      const catalogPromise = fetchPositionsAndCandidates()
+        .then((catalog) => {
+          if (!active) return;
+          setPositions(catalog.positions);
+          setCandidates(catalog.candidates);
+        })
+        .catch((err) => {
+          if (active) {
+            setBootError((prev) =>
+              prev ?? (err instanceof Error ? err.message : 'Failed to load candidates.')
+            );
+          }
+        });
+
+      await Promise.all([settingsPromise, catalogPromise]);
     }
     init();
 
@@ -319,7 +331,13 @@ export function App() {
           />
         )}
 
-        {view === 'results' && <LiveResults settings={settings} />}
+        {view === 'results' && (
+          <LiveResults
+            settings={settings}
+            positions={positions}
+            candidates={candidates}
+          />
+        )}
 
         {view === 'admin' && (
           <AdminDashboard
