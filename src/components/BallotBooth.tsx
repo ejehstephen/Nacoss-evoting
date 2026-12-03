@@ -74,7 +74,7 @@ export function BallotBooth({
     (c) => c.position_id === activePosition?.id
   );
   const selectedCount = Object.keys(selections).length;
-  const allSelected = positions.length > 0 && selectedCount === positions.length;
+  const hasAnySelection = selectedCount > 0;
 
   if (!activePosition) {
     return (
@@ -188,6 +188,16 @@ export function BallotBooth({
         </div>
 
         {/* Candidate Cards Grid */}
+        {positionCandidates.length === 0 ? (
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center">
+            <p className="font-display text-base font-bold text-[#0F172A]">
+              No candidates contesting for {activePosition.title}
+            </p>
+            <p className="mt-1 text-xs text-[#64748B]">
+              You can skip this office and continue to the next office or review your ballot.
+            </p>
+          </div>
+        ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {positionCandidates.map((cand) => {
             const isSelected = selections[activePosition.id] === cand.id;
@@ -286,6 +296,7 @@ export function BallotBooth({
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Sticky Navigation Footer */}
@@ -316,7 +327,7 @@ export function BallotBooth({
             <button
               type="button"
               onClick={onProceedToReview}
-              disabled={!allSelected || sessionTimer.expired}
+              disabled={!hasAnySelection || sessionTimer.expired}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B7A28] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#156120] disabled:cursor-not-allowed disabled:opacity-45 sm:px-5 sm:text-sm"
             >
               <span>Review Ballot</span>

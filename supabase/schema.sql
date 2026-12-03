@@ -550,7 +550,8 @@ BEGIN
     RAISE EXCEPTION 'Invalid or expired voting session token.';
   END IF;
 
-  IF v_voter.session_started_at IS NULL OR NOW() > v_voter.session_started_at + INTERVAL '5 minutes' THEN
+  -- Allow a 15-second grace window for auto-submitted ballots when the 5-minute timer hits 00:00
+  IF v_voter.session_started_at IS NULL OR NOW() > v_voter.session_started_at + INTERVAL '5 minutes 15 seconds' THEN
     UPDATE public.voters SET active_session_token = NULL WHERE id = v_voter.id;
     RAISE EXCEPTION 'Your 5-minute voting session has expired. Contact ELECO.';
   END IF;

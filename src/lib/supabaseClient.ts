@@ -447,7 +447,7 @@ export async function castBallot(
     }
     if (
       !voter.session_started_at ||
-      Date.now() > new Date(voter.session_started_at).getTime() + 5 * 60 * 1000
+      Date.now() > new Date(voter.session_started_at).getTime() + 5 * 60 * 1000 + 15_000
     ) {
       voter.active_session_token = null;
       throw new Error('Your 5-minute voting session has expired. Contact ELECO.');

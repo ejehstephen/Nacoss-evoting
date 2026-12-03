@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AppView,
   BallotReceipt,
@@ -73,6 +73,7 @@ export function App() {
   const [receipt, setReceipt] = useState<BallotReceipt | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const autoSubmittedRef = useRef(false);
 
   // Persist active session & ballot progress in sessionStorage
   useEffect(() => {
@@ -130,9 +131,11 @@ export function App() {
     setSessionExpiresAt(null);
     setSelections({});
     setSubmitError(null);
+    autoSubmittedRef.current = false;
   };
 
   const handleSessionStarted = (session: VotingSession) => {
+    autoSubmittedRef.current = false;
     setVoter(session.voter);
     setSessionToken(session.active_session_token);
     setSessionExpiresAt(session.expires_at);
@@ -160,7 +163,7 @@ export function App() {
     setView('landing');
   };
 
-  const handleSubmitBallot = async () => {
+  const handleSubmitBallot = useCallback(async () => {
     if (!voter || !sessionToken) return;
     setSubmitting(true);
     setSubmitError(null);
@@ -168,6 +171,8 @@ export function App() {
       const payload = positions
         .filter((p) => selections[p.id])
         .map((p) => ({ position_id: p.id, candidate_id: selections[p.id] }));
+
+      if (payload.length === 0) return;
 
       const res = await castBallot(voter.matric_number, sessionToken, payload);
       setReceipt(res);
@@ -180,7 +185,39 @@ export function App() {
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [voter, sessionToken, positions, selections]);
+
+  // Auto-submit ballot when the 5-minute session elapses if at least 1 candidate is selected
+  useEffect(() => {
+    if (
+      (view !== 'booth' && view !== 'review') ||
+      !voter ||
+      !sessionToken ||
+      !sessionExpiresAt ||
+      submitting
+    ) {
+      return;
+    }
+
+    const hasSelections = positions.some((p) => Boolean(selections[p.id]));
+    if (!hasSelections || autoSubmittedRef.current) return;
+
+    const remainingMs = new Date(sessionExpiresAt).getTime() - Date.now();
+    if (remainingMs <= 0) {
+      autoSubmittedRef.current = true;
+      void handleSubmitBallot();
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        void handleSubmitBallot();
+      }
+    }, remainingMs);
+
+    return () => window.clearTimeout(timer);
+  }, [view, voter, sessionToken, sessionExpiresAt, submitting, positions, selections, handleSubmitBallot]);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#0F172A]">
