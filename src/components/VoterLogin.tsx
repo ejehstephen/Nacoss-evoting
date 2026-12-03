@@ -12,6 +12,7 @@ import {
 import type { ElectionSettings, VotingSession } from '../types/election';
 import { getDeviceFingerprint } from '../lib/fingerprint';
 import { startVotingSession } from '../lib/supabaseClient';
+import { LegalModal, type LegalTab } from './LegalModal';
 
 interface VoterLoginProps {
   settings: ElectionSettings | null;
@@ -39,6 +40,7 @@ export function VoterLogin({
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [countdown, setCountdown] = useState(() =>
     settings?.closes_at ? formatCountdown(settings.closes_at) : '--:--:--'
   );
@@ -203,6 +205,26 @@ export function VoterLogin({
                 {loading ? 'Starting 5-Minute Session...' : 'Start Voting Session'}
                 <ArrowRight className="h-4 w-4" />
               </button>
+
+              <p className="pt-1 text-center text-[11px] leading-relaxed text-[#64748B]">
+                By proceeding, you agree to the NACOSS E-Voting{' '}
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('terms')}
+                  className="font-semibold text-[#1B7A28] hover:underline"
+                >
+                  Terms &amp; Conditions
+                </button>{' '}
+                and{' '}
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('privacy')}
+                  className="font-semibold text-[#1B7A28] hover:underline"
+                >
+                  Privacy Policy
+                </button>
+                .
+              </p>
             </form>
           </div>
         </div>
@@ -230,6 +252,8 @@ export function VoterLogin({
           </div>
         </div>
       </div>
+
+      {legalTab && <LegalModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
     </div>
   );
 }

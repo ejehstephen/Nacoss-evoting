@@ -13,6 +13,7 @@ import {
 import type { ElectionSettings } from '../types/election';
 import { getClientIpAddress, getDeviceFingerprint } from '../lib/fingerprint';
 import { isSupabaseConfigured, registerMatricNumber } from '../lib/supabaseClient';
+import { LegalModal, type LegalTab } from './LegalModal';
 
 interface VoterAccreditationProps {
   settings: ElectionSettings | null;
@@ -31,6 +32,7 @@ export function VoterAccreditation({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [issued, setIssued] = useState<{
     matric_number: string;
     full_name: string;
@@ -228,6 +230,26 @@ export function VoterAccreditation({
               <Sparkles className="h-4 w-4" />
               {loading ? 'Verifying & Registering...' : 'Generate One-Time 6-Digit Code'}
             </button>
+
+            <p className="pt-1 text-center text-[11px] leading-relaxed text-[#64748B]">
+              By proceeding, you agree to the NACOSS E-Voting{' '}
+              <button
+                type="button"
+                onClick={() => setLegalTab('terms')}
+                className="font-semibold text-[#1B7A28] hover:underline"
+              >
+                Terms &amp; Conditions
+              </button>{' '}
+              and{' '}
+              <button
+                type="button"
+                onClick={() => setLegalTab('privacy')}
+                className="font-semibold text-[#1B7A28] hover:underline"
+              >
+                Privacy Policy
+              </button>
+              .
+            </p>
           </form>
         ) : (
           <div className="mt-6 space-y-4">
@@ -331,6 +353,8 @@ export function VoterAccreditation({
           </div>
         )}
       </div>
+
+      {legalTab && <LegalModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
     </div>
   );
 }

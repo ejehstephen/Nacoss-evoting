@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import type { ElectionPhase, ElectionSettings, ElectionStats } from '../types/election';
 import { checkVoterEligibility, fetchLiveResults } from '../lib/supabaseClient';
+import { LegalModal, type LegalTab } from './LegalModal';
 
 interface LandingPageProps {
   settings: ElectionSettings | null;
@@ -68,6 +69,7 @@ export function LandingPage({
   const [remaining, setRemaining] = useState(() =>
     settings?.closes_at ? formatRemaining(settings.closes_at) : '08h 00m 00s'
   );
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
   const [stats, setStats] = useState<ElectionStats>({
     total_accredited: 15,
     total_registered: 5,
@@ -474,7 +476,13 @@ export function LandingPage({
       <footer className="border-t border-[#E2E8F0] bg-white">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-[#64748B] sm:flex-row sm:px-6">
           <span>© 2026 NACOSS FUWukari Chapter</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button type="button" onClick={() => setLegalTab('terms')} className="hover:text-[#1B7A28]">
+              Terms &amp; Conditions
+            </button>
+            <button type="button" onClick={() => setLegalTab('privacy')} className="hover:text-[#1B7A28]">
+              Privacy Policy
+            </button>
             <button type="button" onClick={onGoToResults} className="hover:text-[#1B7A28]">
               Live Results
             </button>
@@ -484,6 +492,8 @@ export function LandingPage({
           </div>
         </div>
       </footer>
+
+      {legalTab && <LegalModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
     </div>
   );
 }
