@@ -220,13 +220,13 @@ export function BallotBooth({
                     : 'border-[#E2E8F0] bg-white hover:-translate-y-0.5 hover:border-[#94A3B8] hover:shadow-sm'
                 }`}
               >
-                {/* Large Candidate Portrait */}
-                <div className="relative h-52 w-full border-b border-[#E2E8F0] bg-[#F8F9FA]">
+                {/* Full Candidate Photo (un-cropped across portrait & landscape) */}
+                <div className="relative flex h-72 w-full items-center justify-center overflow-hidden border-b border-[#E2E8F0] bg-[#F1F5F9] sm:h-64">
                   {cand.photo_url ? (
                     <img
                       src={cand.photo_url}
                       alt={cand.full_name}
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-contain"
                     />
                   ) : (
                     <div
